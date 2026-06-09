@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Persevx — Corridor Intelligence</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0ede8;
+    --muted: #888580;
+    --faint: #444240;
+    --accent: #c8a96e;
+    --accent-dim: rgba(200,169,110,0.12);
+    --green: #4caf7d;
+    --green-dim: rgba(76,175,125,0.12);
+    --amber: #e8a84c;
+    --amber-dim: rgba(232,168,76,0.12);
+    --red: #e06060;
+    --red-dim: rgba(224,96,96,0.12);
+    --blue: #6ea8d8;
+    --blue-dim: rgba(110,168,216,0.12);
+    --font: 'Inter', -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+  /* Layout */
+  .shell { max-width: 1100px; margin: 0 auto; padding: 0 24px 60px; }
+  header { padding: 32px 0 24px; border-bottom: 0.5px solid var(--border); margin-bottom: 28px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .wordmark { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+  .wordmark span { color: var(--accent); }
+  .header-right { font-size: 11px; color: var(--muted); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 0.5px solid var(--border); margin-bottom: 28px; }
+  .tab { padding: 10px 20px; font-size: 12px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -0.5px; letter-spacing: 0.03em; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Section headings */
+  .section-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 8px; padding: 20px; }
+  .card + .card { margin-top: 12px; }
+
+  /* Grid */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+  /* Stat tiles */
+  .stat-tile { background: var(--surface2); border-radius: 6px; padding: 14px 16px; }
+  .stat-label { font-size: 10px; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-val { font-size: 22px; font-weight: 500; color: var(--text); }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Inputs */
+  input[type=text], input[type=number], select, textarea {
+    background: var(--surface2); border: 0.5px solid var(--border2); border-radius: 5px;
+    color: var(--text); font-family: var(--font); font-size: 13px; padding: 8px 10px; width: 100%;
+    outline: none; transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 80px; }
+  label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 5px; letter-spacing: 0.03em; }
+  .field { margin-bottom: 14px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 5px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; letter-spacing: 0.03em; }
+  .btn-primary { background: var(--accent); color: #0f0f0f; }
+  .btn-primary:hover { background: #d4b87a; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 0.5px solid var(--border2); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); background: var(--surface2); }
+  .btn-danger { background: var(--red-dim); color: var(--red); border: 0.5px solid rgba(224,96,96,0.2); }
+
+  /* Badges */
+  .badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 3px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .badge-active { background: var(--green-dim); color: var(--green); }
+  .badge-watch { background: var(--amber-dim); color: var(--amber); }
+  .badge-nogo { background: var(--red-dim); color: var(--red); }
+  .badge-type { background: var(--blue-dim); color: var(--blue); font-size: 10px; }
+
+  /* Score bar */
+  .score-wrap { display: flex; align-items: center; gap: 10px; }
+  .score-bar-bg { flex: 1; height: 4px; background: var(--faint); border-radius: 2px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s; }
+  .score-num { font-size: 13px; font-weight: 600; min-width: 28px; text-align: right; }
+
+  /* Corridor row */
+  .corridor-row { background: var(--surface); border: 0.5px solid var(--border); border-radius: 8px; padding: 16px 20px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
+  .corridor-row:hover { border-color: var(--border2); }
+  .corridor-row.expanded { border-color: var(--accent); }
+  .corridor-header { display: grid; grid-template-columns: 1fr auto 120px 80px; gap: 16px; align-items: center; }
+  .corridor-name { font-size: 14px; font-weight: 500; }
+  .corridor-lga { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .corridor-detail { padding-top: 16px; margin-top: 16px; border-top: 0.5px solid var(--border); display: none; }
+  .corridor-row.expanded .corridor-detail { display: block; }
+  .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+  .detail-cell { background: var(--surface2); border-radius: 5px; padding: 10px 12px; }
+  .detail-cell-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .detail-cell-val { font-size: 14px; font-weight: 500; }
+  .signal { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 4px 0; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green { background: var(--green); }
+  .dot-amber { background: var(--amber); }
+  .dot-red { background: var(--red); }
+  .dot-blue { background: var(--blue); }
+
+  /* Alert */
+  .alert { padding: 12px 16px; border-radius: 6px; font-size: 12px; margin-bottom: 16px; }
+  .alert-info { background: var(--blue-dim); color: var(--blue); border: 0.5px solid rgba(110,168,216,0.2); }
+  .alert-warn { background: var(--amber-dim); color: var(--amber); border: 0.5px solid rgba(232,168,76,0.2); }
+  .alert-success { background: var(--green-dim); color: var(--green); border: 0.5px solid rgba(76,175,125,0.2); }
+
+  /* Data entry table */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th { font-size: 10px; font-weight: 500; color: var(--muted); text-align: left; padding: 8px 10px; border-bottom: 0.5px solid var(--border); letter-spacing: 0.05em; text-transform: uppercase; }
+  .data-table td { padding: 6px 4px; border-bottom: 0.5px solid var(--border); vertical-align: middle; }
+  .data-table td input, .data-table td select { padding: 5px 8px; font-size: 12px; }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* Divider */
+  .divider { height: 0.5px; background: var(--border); margin: 24px 0; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 48px 24px; color: var(--muted); }
+  .empty-icon { font-size: 32px; margin-bottom: 12px; }
+  .empty-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .empty-sub { font-size: 12px; }
+
+  /* Rank badge */
+  .rank { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-dim); color: var(--accent); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  .flex { display: flex; }
+  .flex-center { display: flex; align-items: center; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-20 { margin-top: 20px; }
+  .mb-16 { margin-bottom: 16px; }
+  .text-muted { color: var(--muted); }
+  .text-accent { color: var(--accent); }
+  .text-sm { font-size: 12px; }
+  .text-xs { font-size: 11px; }
+  .font-500 { font-weight: 500; }
+
+  .actions-row { display: flex; gap: 8px; margin-top: 20px; }
+
+  /* CSV hint */
+  .csv-hint { background: var(--surface2); border-radius: 6px; padding: 12px 14px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+  .csv-hint code { background: var(--faint); padding: 1px 5px; border-radius: 3px; font-family: var(--mono); color: var(--text); font-size: 10px; }
+
+  /* Trend arrow */
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .flat { color: var(--muted); }
+
+  .inline-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div>
+      <div class="wordmark">Persevx &nbsp;<span>/ Corridor Intelligence</span></div>
+      <div class="text-xs text-muted mt-8" id="last-updated">No data loaded — add corridors and enter fortnightly data to begin</div>
+    </div>
+    <div class="header-right" id="data-status">0 corridors &nbsp;·&nbsp; 0 scored</div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('dashboard')">Dashboard</div>
+    <div class="tab" onclick="switchTab('corridors')">Corridors</div>
+    <div class="tab" onclick="switchTab('data-entry')">Fortnightly data</div>
+    <div class="tab" onclick="switchTab('export')">Export</div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="tab-panel active" id="tab-dashboard">
+    <div class="grid-4 mb-16" id="stat-tiles">
+      <div class="stat-tile"><div class="stat-label">Total corridors</div><div class="stat-val" id="stat-total">0</div><div class="stat-sub">across all geographies</div></div>
+      <div class="stat-tile"><div class="stat-label">Active</div><div class="stat-val up" id="stat-active">0</div><div class="stat-sub">deploy capital now</div></div>
+      <div class="stat-tile"><div class="stat-label">Watch</div><div class="stat-val" style="color:var(--amber)" id="stat-watch">0</div><div class="stat-sub">building conditions</div></div>
+      <div class="stat-tile"><div class="stat-label">Scored this update</div><div class="stat-val text-accent" id="stat-scored">0</div><div class="stat-sub">with live data</div></div>
+    </div>
+
+    <div id="dashboard-alerts"></div>
+
+    <div class="section-label mt-20">Ranked corridors</div>
+    <div id="ranked-list">
+      <div class="empty">
+        <div class="empty-icon">◎</div>
+        <div class="empty-title">No corridors yet</div>
+        <div class="empty-sub">Add corridors in the Corridors tab, then enter fortnightly data to generate rankings.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CORRIDORS -->
+  <div class="tab-panel" id="tab-corridors">
+    <div class="alert alert-info mb-16">Add each corridor once. Status and scoring are updated fortnightly via the Data tab — not here.</div>
+
+    <div class="card mb-16">
+      <div class="section-label">Add corridor</div>
+      <div class="field-row">
+        <div class="field"><label>Corridor name</label><input type="text" id="c-name" placeholder="e.g. Byford / Mundijong"></div>
+        <div class="field"><label>LGA</label><input type="text" id="c-lga" placeholder="e.g. Shire of Serpentine-Jarrahdale"></div>
+      </div>
+      <div class="field-row-3">
+        <div class="field"><label>Geography</label>
+          <select id="c-geo">
+            <option value="Perth metro">Perth metro</option>
+            <option value="Perth fringe">Perth fringe / growth corridors</option>
+            <option value="SEQ">SEQ (Brisbane / surrounds)</option>
+            <option value="QLD regional">QLD regional</option>
+            <option value="WA regional">WA regional</option>
+          </select>
+        </div>
+        <div class="field"><label>Status</label>
+          <select id="c-status">
+            <option value="active">Active</option>
+            <option value="watch">Watch</option>
+            <option value="nogo">No-go</option>
+          </select>
+        </div>
+        <div class="field"><label>Buy range</label>
+          <select id="c-buy">
+            <option value="Under $3M">Under $3M</option>
+            <option value="$3M–$8M">$3M–$8M</option>
+            <option value="$8M–$15M">$8M–$15M</option>
+            <option value="$15M+">$15M+</option>
+            <option value="Any">Any</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Product types</label>
+        <div class="flex gap-8 mt-8">
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text);margin-bottom:0"><input type="checkbox" value="Residential" class="c-type"> Residential</label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text);margin-bottom:0"><input type="checkbox" value="Apartment/MD" class="c-type"> Apartment / MD</label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text);margin-bottom:0"><input type="checkbox" value="Industrial" class="c-type"> Industrial</label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text);margin-bottom:0"><input type="checkbox" value="Commercial/Mixed" class="c-type"> Commercial / Mixed</label>
+        </div>
+      </div>
+      <div class="field"><label>Notes / rationale</label><textarea id="c-notes" placeholder="Planning intel, agent tips, known risks..."></textarea></div>
+      <button class="btn btn-primary" onclick="addCorridor()">Add corridor</button>
+    </div>
+
+    <div class="section-label">Saved corridors (<span id="corridor-count">0</span>)</div>
+    <div id="corridor-list">
+      <div class="empty"><div class="empty-title">No corridors added yet</div></div>
+    </div>
+  </div>
+
+  <!-- DATA ENTRY -->
+  <div class="tab-panel" id="tab-data-entry">
+    <div class="alert alert-info mb-16">
+      Enter data from your RPData export fortnightly. Only fill what you have — blank fields are skipped from scoring. Pull these fields from RPData: median land price, 12-month price change %, days on market, sales volume (12 months), vendor discount %, rental yield (if applicable).
+    </div>
+
+    <div class="card mb-16">
+      <div class="section-label">Data update — <span id="update-date"></span></div>
+      <div id="data-entry-table">
+        <div class="empty"><div class="empty-title">Add corridors first</div><div class="empty-sub">Come back here once you've set up your corridor list.</div></div>
+      </div>
+      <div class="actions-row" id="data-actions" style="display:none">
+        <button class="btn btn-primary" onclick="scoreAll()">Score corridors ↗</button>
+        <button class="btn btn-ghost" onclick="clearDataFields()">Clear fields</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Manual intel override</div>
+      <div class="text-xs text-muted mb-16">Add qualitative signals that no data feed captures — agent intel, planning decisions, council meetings, competing offers.</div>
+      <div id="intel-entry">
+        <div class="empty"><div class="empty-title">Add corridors first</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT -->
+  <div class="tab-panel" id="tab-export">
+    <div class="card mb-16">
+      <div class="section-label">Export to CSV</div>
+      <div class="text-xs text-muted mb-16">Generates a ClickUp-ready CSV of all corridors with current scores and status. Import directly into your pipeline List.</div>
+      <button class="btn btn-primary" onclick="exportCSV()">Download CSV ↗</button>
+    </div>
+    <div class="card mb-16">
+      <div class="section-label">Export scored summary</div>
+      <div class="text-xs text-muted mb-16">Plain text summary of current rankings — paste into a ClickUp doc or send to Antini.</div>
+      <textarea id="export-text" style="min-height:200px;font-family:var(--mono);font-size:11px;" readonly placeholder="Run scoring first to generate summary..."></textarea>
+    </div>
+    <div class="card">
+      <div class="section-label">Save / restore session</div>
+      <div class="text-xs text-muted mb-16">All data is stored in your browser. Use these to back up or transfer between devices.</div>
+      <div class="flex gap-8">
+        <button class="btn btn-ghost" onclick="saveSession()">Save to file</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('restore-file').click()">Restore from file</button>
+        <input type="file" id="restore-file" style="display:none" accept=".json" onchange="restoreSession(event)">
+        <button class="btn btn-danger" onclick="clearAll()">Clear all data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = {
+  corridors: [],
+  dataUpdates: [],
+  lastScored: null
+};
+
+function loadState() {
+  const s = localStorage.getItem('persevx_ci');
+  if (s) { try { state = JSON.parse(s); } catch(e) {} }
+}
+
+function saveState() {
+  localStorage.setItem('persevx_ci', JSON.stringify(state));
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const ids = ['dashboard','corridors','data-entry','export'];
+    t.classList.toggle('active', ids[i] === id);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (id === 'data-entry') renderDataEntry();
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'export') renderExport();
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function addCorridor() {
+  const name = document.getElementById('c-name').value.trim();
+  const lga = document.getElementById('c-lga').value.trim();
+  if (!name) { alert('Enter a corridor name'); return; }
+  const types = [...document.querySelectorAll('.c-type:checked')].map(c => c.value);
+  state.corridors.push({
+    id: uid(),
+    name,
+    lga,
+    geo: document.getElementById('c-geo').value,
+    status: document.getElementById('c-status').value,
+    buy: document.getElementById('c-buy').value,
+    types,
+    notes: document.getElementById('c-notes').value.trim(),
+    score: null,
+    scoreBreakdown: null,
+    intel: ''
+  });
+  saveState();
+  document.getElementById('c-name').value = '';
+  document.getElementById('c-lga').value = '';
+  document.getElementById('c-notes').value = '';
+  document.querySelectorAll('.c-type').forEach(c => c.checked = false);
+  renderCorridorList();
+  updateHeader();
+}
+
+function removeCorridor(id) {
+  if (!confirm('Remove this corridor?')) return;
+  state.corridors = state.corridors.filter(c => c.id !== id);
+  saveState();
+  renderCorridorList();
+  renderDashboard();
+  updateHeader();
+}
+
+function renderCorridorList() {
+  const el = document.getElementById('corridor-list');
+  document.getElementById('corridor-count').textContent = state.corridors.length;
+  if (!state.corridors.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-title">No corridors added yet</div></div>';
+    return;
+  }
+  el.innerHTML = state.corridors.map(c => `
+    <div class="corridor-row" style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="corridor-name">${c.name}</div>
+          <div class="corridor-lga text-muted text-xs mt-8">${c.lga} &nbsp;·&nbsp; ${c.geo}</div>
+          <div class="inline-tags mt-8">
+            <span class="badge badge-${c.status}">${c.status}</span>
+            ${c.types.map(t=>`<span class="badge badge-type">${t}</span>`).join('')}
+            <span class="badge" style="background:var(--surface2);color:var(--muted)">${c.buy}</span>
+          </div>
+        </div>
+        <button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="removeCorridor('${c.id}')">Remove</button>
+      </div>
+      ${c.notes ? `<div class="text-xs text-muted" style="margin-top:10px;padding-top:10px;border-top:0.5px solid var(--border)">${c.notes}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderDataEntry() {
+  const el = document.getElementById('data-entry-table');
+  const actions = document.getElementById('data-actions');
+  document.getElementById('update-date').textContent = new Date().toLocaleDateString('en-AU', {day:'numeric',month:'short',year:'numeric'});
+  if (!state.corridors.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-title">Add corridors first</div><div class="empty-sub">Come back here once you\'ve set up your corridor list.</div></div>';
+    actions.style.display = 'none';
+    return;
+  }
+  actions.style.display = 'flex';
+  el.innerHTML = `
+    <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:180px">Corridor</th>
+          <th>Median land price ($)</th>
+          <th>12mo price change (%)</th>
+          <th>Days on market</th>
+          <th>Sales vol (12mo)</th>
+          <th>Vendor discount (%)</th>
+          <th>Rental yield (%)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${state.corridors.map(c => `
+          <tr>
+            <td><div style="font-weight:500;font-size:12px">${c.name}</div><div style="font-size:10px;color:var(--muted)">${c.geo}</div></td>
+            <td><input type="number" id="d-price-${c.id}" placeholder="e.g. 420000"></td>
+            <td><input type="number" id="d-change-${c.id}" placeholder="e.g. 8.5" step="0.1"></td>
+            <td><input type="number" id="d-dom-${c.id}" placeholder="e.g. 22"></td>
+            <td><input type="number" id="d-vol-${c.id}" placeholder="e.g. 85"></td>
+            <td><input type="number" id="d-disc-${c.id}" placeholder="e.g. 2.1" step="0.1"></td>
+            <td><input type="number" id="d-yield-${c.id}" placeholder="e.g. 4.2" step="0.1"></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    </div>`;
+
+  const intelEl = document.getElementById('intel-entry');
+  intelEl.innerHTML = state.corridors.map(c => `
+    <div style="margin-bottom:12px">
+      <label>${c.name}</label>
+      <textarea id="intel-${c.id}" placeholder="Agent intel, planning triggers, competing offers, council news..." style="min-height:52px">${c.intel||''}</textarea>
+    </div>
+  `).join('');
+}
+
+function clearDataFields() {
+  state.corridors.forEach(c => {
+    ['price','change','dom','vol','disc','yield'].forEach(f => {
+      const el = document.getElementById(`d-${f}-${c.id}`);
+      if (el) el.value = '';
+    });
+  });
+}
+
+function scoreAll() {
+  const update = { date: new Date().toISOString(), scores: {} };
+
+  state.corridors.forEach(c => {
+    const price = parseFloat(document.getElementById(`d-price-${c.id}`)?.value) || null;
+    const change = parseFloat(document.getElementById(`d-change-${c.id}`)?.value) || null;
+    const dom = parseFloat(document.getElementById(`d-dom-${c.id}`)?.value) || null;
+    const vol = parseFloat(document.getElementById(`d-vol-${c.id}`)?.value) || null;
+    const disc = parseFloat(document.getElementById(`d-disc-${c.id}`)?.value) || null;
+    const yld = parseFloat(document.getElementById(`d-yield-${c.id}`)?.value) || null;
+    const intel = document.getElementById(`intel-${c.id}`)?.value || '';
+
+    c.intel = intel;
+
+    const fields = [price, change, dom, vol, disc].filter(v => v !== null);
+    if (!fields.length) { c.score = null; c.scoreBreakdown = null; return; }
+
+    let momentum = 0, momCount = 0;
+    if (change !== null) { momentum += Math.min(Math.max((change / 15) * 100, 0), 100); momCount++; }
+    if (vol !== null) { momentum += Math.min((vol / 120) * 100, 100); momCount++; }
+    if (momCount) momentum = momentum / momCount;
+
+    let absorption = 0, absCount = 0;
+    if (dom !== null) { absorption += Math.min(Math.max(((60 - dom) / 60) * 100, 0), 100); absCount++; }
+    if (disc !== null) { absorption += Math.min(Math.max(((5 - disc) / 5) * 100, 0), 100); absCount++; }
+    if (absCount) absorption = absorption / absCount;
+
+    let affordability = 50;
+    if (price !== null) {
+      if (price < 300000) affordability = 90;
+      else if (price < 500000) affordability = 75;
+      else if (price < 800000) affordability = 55;
+      else if (price < 1500000) affordability = 35;
+      else affordability = 20;
+    }
+
+    let intelBoost = 0;
+    const intelLower = intel.toLowerCase();
+    if (intelLower.includes('rezoning') || intelLower.includes('structure plan') || intelLower.includes('gazettal')) intelBoost += 8;
+    if (intelLower.includes('off-market') || intelLower.includes('motivated') || intelLower.includes('mortgagee')) intelBoost += 6;
+    if (intelLower.includes('competing') || intelLower.includes('multiple offers')) intelBoost -= 5;
+    if (intelLower.includes('risk') || intelLower.includes('contamination') || intelLower.includes('heritage')) intelBoost -= 8;
+
+    const statusBoost = c.status === 'active' ? 5 : c.status === 'nogo' ? -20 : 0;
+
+    const raw = (momentum * 0.40) + (absorption * 0.35) + (affordability * 0.25) + intelBoost + statusBoost;
+    const score = Math.min(Math.max(Math.round(raw), 0), 100);
+
+    c.score = score;
+    c.scoreBreakdown = { momentum: Math.round(momentum), absorption: Math.round(absorption), affordability: Math.round(affordability), price, change, dom, vol, disc, yld, intelBoost };
+    c.lastUpdated = new Date().toISOString();
+
+    update.scores[c.id] = score;
+  });
+
+  state.dataUpdates.push(update);
+  state.lastScored = new Date().toISOString();
+  saveState();
+  renderDashboard();
+  updateHeader();
+  switchTab('dashboard');
+}
+
+function scoreColor(s) {
+  if (s === null) return 'var(--muted)';
+  if (s >= 70) return 'var(--green)';
+  if (s >= 45) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function scoreBarColor(s) {
+  if (s === null) return 'var(--faint)';
+  if (s >= 70) return 'var(--green)';
+  if (s >= 45) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function renderDashboard() {
+  const scored = state.corridors.filter(c => c.score !== null);
+  const active = state.corridors.filter(c => c.status === 'active');
+  const watch = state.corridors.filter(c => c.status === 'watch');
+
+  document.getElementById('stat-total').textContent = state.corridors.length;
+  document.getElementById('stat-active').textContent = active.length;
+  document.getElementById('stat-watch').textContent = watch.length;
+  document.getElementById('stat-scored').textContent = scored.length;
+  document.getElementById('data-status').textContent = `${state.corridors.length} corridors · ${scored.length} scored`;
+  if (state.lastScored) {
+    document.getElementById('last-updated').textContent = 'Last scored ' + new Date(state.lastScored).toLocaleDateString('en-AU', {day:'numeric',month:'short',year:'numeric'});
+  }
+
+  const alerts = document.getElementById('dashboard-alerts');
+  alerts.innerHTML = '';
+  const topScored = scored.filter(c => c.score >= 75);
+  if (topScored.length) {
+    alerts.innerHTML += `<div class="alert alert-success mb-16"><strong>High signal:</strong> ${topScored.map(c=>c.name).join(', ')} scoring 75+ — prioritise deal sourcing in these corridors now.</div>`;
+  }
+  const cooling = scored.filter(c => c.score < 35 && c.status !== 'nogo');
+  if (cooling.length) {
+    alerts.innerHTML += `<div class="alert alert-warn mb-16"><strong>Cooling:</strong> ${cooling.map(c=>c.name).join(', ')} — consider moving to Watch or No-go.</div>`;
+  }
+
+  const el = document.getElementById('ranked-list');
+  if (!state.corridors.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">◎</div><div class="empty-title">No corridors yet</div><div class="empty-sub">Add corridors in the Corridors tab, then enter fortnightly data to generate rankings.</div></div>';
+    return;
+  }
+
+  const sorted = [...state.corridors].sort((a,b) => {
+    if (a.score === null && b.score === null) return 0;
+    if (a.score === null) return 1;
+    if (b.score === null) return -1;
+    return b.score - a.score;
+  });
+
+  el.innerHTML = sorted.map((c, i) => {
+    const sb = c.scoreBreakdown;
+    return `
+    <div class="corridor-row ${c.score !== null ? '' : ''}" onclick="this.classList.toggle('expanded')">
+      <div class="corridor-header">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="rank">${i+1}</div>
+          <div>
+            <div class="corridor-name">${c.name}</div>
+            <div class="text-xs text-muted">${c.lga} · ${c.geo}</div>
+          </div>
+        </div>
+        <div class="inline-tags">
+          <span class="badge badge-${c.status}">${c.status}</span>
+          ${c.types.map(t=>`<span class="badge badge-type">${t}</span>`).join('')}
+        </div>
+        <div>
+          ${c.score !== null ? `
+            <div class="score-wrap">
+              <div class="score-bar-bg"><div class="score-bar-fill" style="width:${c.score}%;background:${scoreBarColor(c.score)}"></div></div>
+              <div class="score-num" style="color:${scoreColor(c.score)}">${c.score}</div>
+            </div>
+          ` : '<div class="text-xs text-muted">No data yet</div>'}
+        </div>
+        <div class="text-xs text-muted">${c.buy}</div>
+      </div>
+      ${sb ? `
+      <div class="corridor-detail">
+        <div class="detail-grid">
+          <div class="detail-cell"><div class="detail-cell-label">Momentum</div><div class="detail-cell-val" style="color:${scoreColor(sb.momentum)}">${sb.momentum}/100</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Absorption</div><div class="detail-cell-val" style="color:${scoreColor(sb.absorption)}">${sb.absorption}/100</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Affordability fit</div><div class="detail-cell-val" style="color:${scoreColor(sb.affordability)}">${sb.affordability}/100</div></div>
+          ${sb.price ? `<div class="detail-cell"><div class="detail-cell-label">Median land price</div><div class="detail-cell-val">$${sb.price.toLocaleString()}</div></div>` : ''}
+          ${sb.change !== null ? `<div class="detail-cell"><div class="detail-cell-label">12mo price change</div><div class="detail-cell-val ${sb.change > 0 ? 'up' : 'down'}">${sb.change > 0 ? '+' : ''}${sb.change}%</div></div>` : ''}
+          ${sb.dom !== null ? `<div class="detail-cell"><div class="detail-cell-label">Days on market</div><div class="detail-cell-val">${sb.dom} days</div></div>` : ''}
+          ${sb.vol !== null ? `<div class="detail-cell"><div class="detail-cell-label">Sales volume</div><div class="detail-cell-val">${sb.vol} sales</div></div>` : ''}
+          ${sb.disc !== null ? `<div class="detail-cell"><div class="detail-cell-label">Vendor discount</div><div class="detail-cell-val">${sb.disc}%</div></div>` : ''}
+          ${sb.yld !== null ? `<div class="detail-cell"><div class="detail-cell-label">Rental yield</div><div class="detail-cell-val">${sb.yld}%</div></div>` : ''}
+        </div>
+        ${c.intel ? `
+          <div class="section-label">Agent / planning intel</div>
+          <div class="text-sm text-muted">${c.intel}</div>
+        ` : ''}
+        ${c.notes ? `
+          <div class="section-label mt-16">Background notes</div>
+          <div class="text-sm text-muted">${c.notes}</div>
+        ` : ''}
+      </div>` : (c.notes || c.intel) ? `
+      <div class="corridor-detail">
+        ${c.intel ? `<div class="section-label">Intel</div><div class="text-sm text-muted">${c.intel}</div>` : ''}
+        ${c.notes ? `<div class="section-label mt-16">Notes</div><div class="text-sm text-muted">${c.notes}</div>` : ''}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderExport() {
+  const lines = ['Corridor Intelligence Summary — Persevx', `Generated: ${new Date().toLocaleDateString('en-AU')}`, ''];
+  const sorted = [...state.corridors].sort((a,b) => (b.score||0)-(a.score||0));
+  sorted.forEach((c,i) => {
+    lines.push(`${i+1}. ${c.name} [${c.status.toUpperCase()}] Score: ${c.score !== null ? c.score+'/100' : 'No data'}`);
+    lines.push(`   ${c.lga} · ${c.geo} · ${c.buy}`);
+    lines.push(`   Types: ${c.types.join(', ')}`);
+    if (c.scoreBreakdown) {
+      const sb = c.scoreBreakdown;
+      lines.push(`   Momentum: ${sb.momentum} · Absorption: ${sb.absorption} · Affordability: ${sb.affordability}`);
+      if (sb.price) lines.push(`   Median price: $${sb.price.toLocaleString()} · 12mo change: ${sb.change}% · DOM: ${sb.dom}`);
+    }
+    if (c.intel) lines.push(`   Intel: ${c.intel}`);
+    lines.push('');
+  });
+  document.getElementById('export-text').value = lines.join('\n');
+}
+
+function exportCSV() {
+  const headers = ['Corridor','LGA','Geography','Status','Product Types','Buy Range','Score','Momentum','Absorption','Affordability','Median Price','12mo Change %','Days on Market','Sales Volume','Vendor Discount %','Intel','Notes'];
+  const rows = state.corridors.map(c => {
+    const sb = c.scoreBreakdown || {};
+    return [
+      c.name, c.lga, c.geo, c.status, c.types.join(' | '), c.buy,
+      c.score ?? '', sb.momentum ?? '', sb.absorption ?? '', sb.affordability ?? '',
+      sb.price ?? '', sb.change ?? '', sb.dom ?? '', sb.vol ?? '', sb.disc ?? '',
+      (c.intel||'').replace(/,/g,' '), (c.notes||'').replace(/,/g,' ')
+    ].map(v => `"${v}"`).join(',');
+  });
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `persevx_corridors_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function saveSession() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `persevx_ci_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function restoreSession(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      state = JSON.parse(ev.target.result);
+      saveState();
+      renderCorridorList();
+      renderDashboard();
+      updateHeader();
+      alert('Session restored.');
+    } catch { alert('Invalid backup file.'); }
+  };
+  r.readAsText(file);
+}
+
+function clearAll() {
+  if (!confirm('Clear all corridors and data? This cannot be undone.')) return;
+  state = { corridors: [], dataUpdates: [], lastScored: null };
+  saveState();
+  renderCorridorList();
+  renderDashboard();
+  updateHeader();
+}
+
+function updateHeader() {
+  const scored = state.corridors.filter(c => c.score !== null).length;
+  document.getElementById('data-status').textContent = `${state.corridors.length} corridors · ${scored} scored`;
+}
+
+loadState();
+renderCorridorList();
+renderDashboard();
+</script>
+</body>
+</html>
